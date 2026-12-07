@@ -1,0 +1,7 @@
+# Colab에는 torch·pandas·numpy·scikit-learn·xgboost·lightgbm·matplotlib이 기본 설치되어 있습니다.
+# 통합 노트북 첫 셀이 아래 패키지를 자동 설치합니다.
+pytorch-forecasting>=1.2
+lightning>=2.3
+optuna>=3.6
+shap
+# 테스트 버전: torch 2.15 · lightning 2.6.6 · pytorch-forecasting 1.8.0 · xgboost 3.4.1 · lightgbm 4.7.0 · optuna 5.1.0 · shap 0.54.1 · pandas 3.0.5

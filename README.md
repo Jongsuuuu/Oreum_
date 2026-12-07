@@ -1,5 +1,5 @@
 # OREUM
-📌
+
 **제주 전력수요 · SMP 확률 예측과 전기차 배터리 시뮬레이션을 결합한 충전 시점 추천 파이프라인**
 
 OREUM은 제주의 시간별 전력수요와 전력시장 가격(SMP)을 24시간 앞까지 분위수로 예측하고, 전기차의 배터리 잔량(SoC) 변화를 확률적으로 시뮬레이션해 "언제 충전하는 것이 유리한가"를 판단하는 프로젝트입니다. 세 개의 예측 모델과 규칙 기반 의사결정 엔진을 연결했으며, 평균 지표에 가려진 시간대별 성능 저하를 매일 점검하고 보정하는 구간별 모니터링을 추가했습니다.
@@ -13,6 +13,18 @@ OREUM은 제주의 시간별 전력수요와 전력시장 가격(SMP)을 24시�
 | EV 전비 (Model C) | 처음 보는 차량 120대에서 구간 전비 MAE 0.011 kWh/km · R² 0.974, 24시간 내 SoC 10% 도달 판별 AUC 0.96 (합성 데이터) |
 | 구간별 모니터링 | 전력수요 검증 블록 중 기준선보다 나쁜 블록 2/9 → 0/9, 80% 예측구간 포함률 76.3% → 81.1% |
 | 충전 의사결정 | 560건 모의 의사결정 중 433건에서 시각 지정 충전 권고, 즉시 충전 대비 실제 SMP 평균 29.9 원/kWh 낮음 |
+
+### 코드와 데이터 · 결과의 위치
+
+저장소에는 노트북과 패키지 목록(`oreum/` 폴더)만 있고, 데이터와 실행 결과는 용량 때문에 [Release v1.0](https://github.com/Jongsuuuu/Oreum_/releases/tag/v1.0)에 압축 파일로 올렸습니다. 이 README에서 `data/…`, `outputs/main/…`으로 적은 경로는 릴리스 압축 파일 안의 경로입니다.
+
+| 릴리스 파일 | 내용 | 풀었을 때 |
+|---|---|---|
+| [`oreum.zip`](https://github.com/Jongsuuuu/Oreum_/releases/download/v1.0/oreum.zip) | 프로젝트 전체 — 노트북, 데이터, 실행 결과 | `oreum/` |
+| [`data.zip`](https://github.com/Jongsuuuu/Oreum_/releases/download/v1.0/data.zip) | 학습 데이터 (Model A · B 시간별 데이터, Model C 합성 데이터) | `data/` |
+| [`outputs.zip`](https://github.com/Jongsuuuu/Oreum_/releases/download/v1.0/outputs.zip) | 실행 이름 `main`의 전체 결과 — 체크포인트, 예측, 지표, 모니터링 기록, 그림, 보고서 | `outputs/main/` |
+
+전체가 필요하면 `oreum.zip` 하나만, 저장소를 clone한 뒤 데이터나 결과만 필요하면 `data.zip` · `outputs.zip`만 받으면 됩니다.
 
 ![OREUM 전체 시스템 아키텍처](images/system_architecture.png)
 
@@ -116,7 +128,7 @@ Model B에 들어가는 수요 예측은 **구간 감시로 보정하기 전의 
 | `data/model_b/model_b_data.csv` | 16,056행 × 38열 | 같은 기간, 시간별 | 실측: 제주·육지 SMP(원/kWh), 연료비, 두바이유, 원/달러 환율, 공급예비력. 재생에너지 예측은 보조 모델 산출값 |
 | `data/model_c/` | 차량 600대, 주행 구간 86,268개, 검증 에피소드 1,200개 | 합성 연도 2025, 시간 단위 시뮬레이션 | 합성: 물리 기반 EV 주행·방전 시뮬레이터 산출물 |
 
-원천 CSV는 저장소에 포함되어 있지 않고, 전처리 노트북의 Markdown과 코드에도 제공 기관이 명시되어 있지 않습니다. 확인 가능한 범위는 다음과 같습니다.
+세 데이터는 릴리스의 `data.zip`(또는 `oreum.zip`)에 들어 있습니다. 이 데이터를 만들 때 쓴 원천 CSV는 저장소와 릴리스 어디에도 포함되어 있지 않고, 전처리 노트북의 Markdown과 코드에도 제공 기관이 명시되어 있지 않습니다. 확인 가능한 범위는 다음과 같습니다.
 
 - Model A 기상: 지점 코드 184(제주) 등 4개 지점의 시간별 관측값을 평균해 사용했습니다.
 - Model B SMP·연료비: 전처리 코드가 1~24시 표기(KPX/EPSIS 형식)를 hour-ending 시각으로 변환하도록 작성되어 있습니다.
@@ -225,7 +237,7 @@ Model B에 들어가는 수요 예측은 **구간 감시로 보정하기 전의 
 - **점 예측 보정 — 경보 구간에만 적용합니다.** 큰 편향이 있으면 그날 그 구간의 분위수 전체를 편향만큼 이동합니다. 이동 후에도 최근 7일 성과가 기준선보다 나쁘면 기준선과 혼합합니다. 이때 모델 비중은 `기준선 MAE ÷ (보정 후 모델 MAE + 기준선 MAE)`로, 최근에 더 정확했던 쪽에 비중을 더 줍니다.
 - **예측구간 재보정 — 정상·주의·경보 모두에 적용합니다.** 최근 잔차의 80% 분위수로 필요한 표준편차를 구하고, 현재 P10~P90 폭이 그보다 좁을 때만 넓힙니다. 실행 기록에서 점 예측 보정은 경보 판정에서만 발생했고, 구간 재보정은 정상 811건 · 주의 320건 · 경보 678건에서 발생했습니다.
 
-**경보 안내.** 연속된 경보를 하나의 경보 구간으로 묶어 지속 기간과 해소일을 기록하고, 해당 모델의 학습 기간 대비 크게 달라진 입력 변수(학습 범위 밖 비율, 평균 이동 σ)와 후속 점검 항목을 붙입니다. 전체 131개 경보 구간은 [`outputs/main/monitoring/alerts.md`](outputs/main/monitoring/alerts.md)에 있습니다. 아래는 원본 출력의 일부입니다.
+**경보 안내.** 연속된 경보를 하나의 경보 구간으로 묶어 지속 기간과 해소일을 기록하고, 해당 모델의 학습 기간 대비 크게 달라진 입력 변수(학습 범위 밖 비율, 평균 이동 σ)와 후속 점검 항목을 붙입니다. 전체 131개 경보 구간은 [릴리스](https://github.com/Jongsuuuu/Oreum_/releases/tag/v1.0)의 `outputs.zip` 안 `outputs/main/monitoring/alerts.md`에 있습니다. 아래는 원본 출력의 일부입니다.
 
 ```text
 🚨 [SMP(B)] 2026-03-07 ~ 2026-03-31 (25일) · 새벽(00~06시) · 경보 지표: 정확도·편향
@@ -292,7 +304,7 @@ Model B에 들어가는 수요 예측은 **구간 감시로 보정하기 전의 
 | Model C | 테스트 차량 120대의 주행 구간 16,873개 · 방전 에피소드 240개 | 운전자 과거 평균 전비, 차종 중앙값, 공인 전비 근사 | 전비 MAE·R², 24시간 내 10% 도달 AUC·Brier, 도달 시각 MAE |
 | 의사결정 | 테스트 28일 × 테스트 차량 20대 = 560건 | 즉시 충전, 사후 최적 창 | 실제 SMP 차이, SMP 기준 절감 가치, 사후 최적 대비 달성률 |
 
-SMP는 0 근처와 음수 값이 있어 MAPE가 불안정합니다. Model B는 MAE·RMSE·WAPE를 주 지표로 보고, MAPE는 |SMP| ≥ 20인 시간만 계산해 참고합니다. 모든 수치는 기존 실행 결과(`outputs/main`)이며, README 작성 과정에서 저장된 예측 CSV로 주요 지표를 다시 계산해 일치함을 확인했습니다.
+SMP는 0 근처와 음수 값이 있어 MAPE가 불안정합니다. Model B는 MAE·RMSE·WAPE를 주 지표로 보고, MAPE는 |SMP| ≥ 20인 시간만 계산해 참고합니다. 모든 수치는 기존 실행 결과(릴리스 `outputs.zip`의 `outputs/main`)이며, README 작성 과정에서 저장된 예측 CSV로 주요 지표를 다시 계산해 일치함을 확인했습니다.
 
 ### 8-2. Model A 평가
 
@@ -449,9 +461,9 @@ CQR 보정 후 80% 예측구간의 실제 포함률은 81.2%였습니다.
 
 위 예시의 "가치 절감"은 모델이 예측한 SMP로 계산한 값이며, 실제 SMP로 보면 이 날 저가 구간은 발생하지 않았습니다.
 
-**사용자 제약이 포함된 일일 추천.** 테스트 마지막 날(2026-03-31) 예시에서 택시 V0258은 50kW 급속 충전기를, 출퇴근 차량 V0138은 "7시까지 SoC 70% 확보" 제약을 지정했습니다. V0138은 24시간 내 방전 확률이 0%였지만 제약 때문에 `PLAN`으로 판정되어 02:00~07:00 충전이 권고되었고, 50kW 충전기를 지정한 V0258에는 1시간 창(06:00~07:00)이 권고되었습니다. 전체 결과는 [`outputs/main/scenarios/daily_20260331.csv`](outputs/main/scenarios/daily_20260331.csv)에 있습니다.
+**사용자 제약이 포함된 일일 추천.** 테스트 마지막 날(2026-03-31) 예시에서 택시 V0258은 50kW 급속 충전기를, 출퇴근 차량 V0138은 "7시까지 SoC 70% 확보" 제약을 지정했습니다. V0138은 24시간 내 방전 확률이 0%였지만 제약 때문에 `PLAN`으로 판정되어 02:00~07:00 충전이 권고되었고, 50kW 충전기를 지정한 V0258에는 1시간 창(06:00~07:00)이 권고되었습니다. 전체 결과는 `outputs.zip` 안 `outputs/main/scenarios/daily_20260331.csv`에 있습니다.
 
-<!-- CAPTURE: modeling/integrated_modeling.ipynb의 "14-3. 운영용 일일 추천 · 추론 번들" 셀 출력 중 "■ 운영 예시 — 2026-03-31 일일 추천" 표(차량 6행, 날짜~OOD경고 열)를 캡처해 images/daily_recommendation_example.png로 저장한 뒤 아래 이미지 태그의 주석을 해제하세요. -->
+<!-- CAPTURE: oreum/modeling/integrated_modeling.ipynb의 "14-3. 운영용 일일 추천 · 추론 번들" 셀 출력 중 "■ 운영 예시 — 2026-03-31 일일 추천" 표(차량 6행, 날짜~OOD경고 열)를 캡처해 images/daily_recommendation_example.png로 저장한 뒤 아래 이미지 태그의 주석을 해제하세요. -->
 <!--
 <p align="center"><img src="images/daily_recommendation_example.png" alt="2026-03-31 일일 충전 추천 출력" width="900"></p>
 <p align="center"><em>integrated_modeling.ipynb 실행 화면: 사용자 제약(충전기 출력, 목표 시각·SoC)을 반영한 2026-03-31 일일 추천</em></p>
@@ -472,14 +484,14 @@ CQR 보정 후 80% 예측구간의 실제 포함률은 81.2%였습니다.
 | 실행 관리 | `state.json` 단계별 완료 기록, `config.json` 설정 고정(같은 실행 이름에서 결과에 영향을 주는 설정이 바뀌면 중단), 데이터 MD5 검사, 손상된 체크포인트 격리 후 재학습 | 실행 중 A OOF 블록 7과 B 백테스트 0이 재시도(attempt 2회)로 완료 |
 | 추론 번들 | `models/inference_bundle.json`에 모델 경로, 피처 목록, 결합 가중치, 임계값, OOD 범위 기록 | 별도 로더 스크립트는 없음 |
 
-**TFT 변수 중요도.** 테스트 기간 기준 Model A 디코더(미래 known 입력)에서는 일사량(9.6%), 풍속(7.8%), 시각(6.5%), 휴일 종류(6.5%), 폭염 여부(6.5%)의 비중이 높았습니다. Model B 디코더에서는 특수일 유형(9.7%)과 24시간 전 SMP(8.8%), 인코더에서는 주말 여부(9.6%), 풍력 예측(7.6%), 순부하(5.7%)의 비중이 높았습니다. 이 값은 TFT 변수 선택 네트워크의 가중치이며, 변수와 수요·가격 사이의 인과관계를 뜻하지 않습니다. 그림은 [`outputs/main/figures/40_tft_interpretation.png`](outputs/main/figures/40_tft_interpretation.png)에 있습니다.
+**TFT 변수 중요도.** 테스트 기간 기준 Model A 디코더(미래 known 입력)에서는 일사량(9.6%), 풍속(7.8%), 시각(6.5%), 휴일 종류(6.5%), 폭염 여부(6.5%)의 비중이 높았습니다. Model B 디코더에서는 특수일 유형(9.7%)과 24시간 전 SMP(8.8%), 인코더에서는 주말 여부(9.6%), 풍력 예측(7.6%), 순부하(5.7%)의 비중이 높았습니다. 이 값은 TFT 변수 선택 네트워크의 가중치이며, 변수와 수요·가격 사이의 인과관계를 뜻하지 않습니다. 그림은 `outputs.zip` 안 `outputs/main/figures/40_tft_interpretation.png`에 있습니다.
 
 **Model C SHAP.** **SHAP**은 각 피처가 개별 예측값을 기준값에서 얼마나 올리고 내렸는지 분해하는 방법입니다. SHAP 분석 대상은 스태킹 전체가 아니라 **기반 모델 중 LightGBM**입니다. 테스트 구간 3,000개 표본에서 평소 전비, km당 오르막, 차종, 순고도 변화, 평균 속도 순으로 영향이 컸습니다. 충전 권고 근거의 "전비를 높이는/낮추는 요인"도 같은 LightGBM 설명기를 주행 확률로 가중해 계산합니다. 합성 데이터의 생성 규칙을 모델이 얼마나 재현했는지 보여 주는 결과로 해석해야 합니다.
 
 <p align="center"><img src="images/41_model_c_shap.png" alt="Model C LightGBM 기반 모델 SHAP 요약" width="560"></p>
 <p align="center"><em>원본 실행 결과 outputs/main/figures/41_model_c_shap.png — Model C의 LightGBM 기반 모델 SHAP 요약</em></p>
 
-**운전자 군집.** 차량 프로필 7개 지표(일평균 주행거리, 야간 주행 비중, 주말 비율, 평균 속도, 공격성, 오르막, 평소 전비)로 K-means(5개 군집)를 수행했습니다. 군집과 시뮬레이터의 운전자 유형 라벨의 ARI는 0.902였습니다. 이는 합성 데이터에서 생성 규칙의 유형을 다시 찾아낸 정도이며, 실제 이용자 군집에 대한 검증은 하지 않았습니다. 군집별로 테스트 기간 저가 시간대에 주차해 있을 확률(주요 유형이 출퇴근인 군집 0.94, 화물 배송인 군집 0.28 등)을 계산해 저가 충전 적합도를 비교했습니다([`outputs/main/figures/50_driver_clusters.png`](outputs/main/figures/50_driver_clusters.png)).
+**운전자 군집.** 차량 프로필 7개 지표(일평균 주행거리, 야간 주행 비중, 주말 비율, 평균 속도, 공격성, 오르막, 평소 전비)로 K-means(5개 군집)를 수행했습니다. 군집과 시뮬레이터의 운전자 유형 라벨의 ARI는 0.902였습니다. 이는 합성 데이터에서 생성 규칙의 유형을 다시 찾아낸 정도이며, 실제 이용자 군집에 대한 검증은 하지 않았습니다. 군집별로 테스트 기간 저가 시간대에 주차해 있을 확률(주요 유형이 출퇴근인 군집 0.94, 화물 배송인 군집 0.28 등)을 계산해 저가 충전 적합도를 비교했습니다(`outputs.zip` 안 `outputs/main/figures/50_driver_clusters.png`).
 
 ---
 
@@ -500,41 +512,55 @@ CQR 보정 후 80% 예측구간의 실제 포함률은 81.2%였습니다.
 
 ## 12. 저장소 구조
 
+저장소에는 코드만 있고, 데이터와 실행 결과는 릴리스 압축 파일에 있습니다.
+
 ```text
+저장소 (GitHub)
 .
 ├── README.md
-├── requirements.txt                    # Colab 기본 패키지 외 추가 설치 목록
-├── images/                             # README용 그림 (README 작성 시 추가)
-├── prepro/
-│   ├── model_a_pre.ipynb               # Model A 데이터 생성 (원천 CSV 필요, 미포함)
-│   ├── model_b_pre.ipynb               # Model B 데이터 생성 · 재생에너지 보조 모델 (원천 CSV 필요, 미포함)
-│   └── model_c_gen.ipynb               # Model C 합성 데이터 생성기 (외부 데이터 불필요)
-├── data/
-│   ├── model_a/model_a_data.csv        # 16,056 × 24, cp949 인코딩
-│   ├── model_b/model_b_data.csv        # 16,056 × 38
-│   └── model_c/
-│       ├── model_c_data.csv            # 주행 구간 86,268개
-│       ├── model_c_vehicles.csv        # 차량 600대 제원 · 운전 프로필
-│       ├── model_c_episodes.csv        # 방전 검증 에피소드 1,200개
-│       ├── model_c_weather.csv · model_c_traffic.csv · model_c_vehicle_catalog.csv
-│       ├── model_c_data_card.md / .json  # 생성 설정 · 가정 · 통계
-│       └── figures/model_c_data_overview.png
-├── modeling/
-│   └── integrated_modeling.ipynb       # 학습 · 평가 · 모니터링 · 의사결정 · 시나리오 · XAI · 보고서 생성
-└── outputs/main/                       # 실행 이름 "main"의 결과
-    ├── REPORT.md                       # 자동 생성 실행 보고서 (전체 지표)
-    ├── config.json · state.json · environment.json · splits.json
-    ├── data_summary.json · data_quality.csv
-    ├── metrics/                        # 모델별 지표 CSV · JSON, 의사결정 백테스트, DM 검정, PSI
-    ├── predictions/                    # A OOF · 테스트, B 백테스트 · 테스트, C 테스트 예측
-    ├── monitoring/                     # monitor_log.csv, alerts.md, alarm_episodes.csv, 전후 비교
-    ├── scenarios/                      # 시나리오 요약 · 차량별 판정 · 판정 설명 · 일일 추천
-    ├── xai/                            # TFT 변수 중요도, Model C SHAP 중요도
-    ├── figures/                        # 실행 중 생성된 그림 13개
-    ├── models/                         # c_models.pkl, p_low_isotonic.pkl, inference_bundle.json, optuna_c.db
-    ├── checkpoints/                    # TFT 체크포인트 (A OOF 9 · A 최종 · B 백테스트 3 · B 최종)
-    └── logs/                           # 학습 곡선 CSV, run_log.txt
+├── images/                             # README용 그림
+└── oreum/
+    ├── requirements.txt                # Colab 기본 패키지 외 추가 설치 목록
+    ├── modeling/
+    │   └── integrated_modeling.ipynb   # 학습 · 평가 · 모니터링 · 의사결정 · 시나리오 · XAI · 보고서 생성
+    └── prepro/
+        ├── model_a_pre.ipynb           # Model A 데이터 생성 (원천 CSV 필요, 미포함)
+        ├── model_b_pre.ipynb           # Model B 데이터 생성 · 재생에너지 보조 모델 (원천 CSV 필요, 미포함)
+        └── model_c_gen.ipynb           # Model C 합성 데이터 생성기 (외부 데이터 불필요)
 ```
+
+```text
+릴리스 v1.0 — data.zip을 풀었을 때
+data/
+├── model_a/model_a_data.csv            # 16,056 × 24, cp949 인코딩
+├── model_b/model_b_data.csv            # 16,056 × 38
+└── model_c/
+    ├── model_c_data.csv                # 주행 구간 86,268개
+    ├── model_c_vehicles.csv            # 차량 600대 제원 · 운전 프로필
+    ├── model_c_episodes.csv            # 방전 검증 에피소드 1,200개
+    ├── model_c_weather.csv · model_c_traffic.csv · model_c_vehicle_catalog.csv
+    ├── model_c_data_card.md / .json    # 생성 설정 · 가정 · 통계
+    └── figures/model_c_data_overview.png
+```
+
+```text
+릴리스 v1.0 — outputs.zip을 풀었을 때 (실행 이름 "main"의 결과)
+outputs/main/
+├── REPORT.md                           # 자동 생성 실행 보고서 (전체 지표)
+├── config.json · state.json · environment.json · splits.json
+├── data_summary.json · data_quality.csv
+├── metrics/                            # 모델별 지표 CSV · JSON, 의사결정 백테스트, DM 검정, PSI
+├── predictions/                        # A OOF · 테스트, B 백테스트 · 테스트, C 테스트 예측
+├── monitoring/                         # monitor_log.csv, alerts.md, alarm_episodes.csv, 전후 비교
+├── scenarios/                          # 시나리오 요약 · 차량별 판정 · 판정 설명 · 일일 추천
+├── xai/                                # TFT 변수 중요도, Model C SHAP 중요도
+├── figures/                            # 실행 중 생성된 그림 13개
+├── models/                             # c_models.pkl, p_low_isotonic.pkl, inference_bundle.json, optuna_c.db
+├── checkpoints/                        # TFT 체크포인트 (A OOF 9 · A 최종 · B 백테스트 3 · B 최종)
+└── logs/                               # 학습 곡선 CSV, run_log.txt
+```
+
+`oreum.zip`을 풀면 위 세 구조가 `oreum/` 폴더 하나에 합쳐진 형태(`oreum/modeling`, `oreum/prepro`, `oreum/data`, `oreum/outputs`, `oreum/requirements.txt`)가 됩니다. README와 `images/`는 들어 있지 않습니다.
 
 ---
 
@@ -546,7 +572,30 @@ CQR 보정 후 80% 예측구간의 실제 포함률은 81.2%였습니다.
 
 ### 1. 프로젝트 배치
 
-저장소 전체를 Google Drive의 `MyDrive/oreum`에 둡니다. 다른 위치를 쓰려면 노트북 실행 전에 환경 변수 `OREUM_ROOT`를 지정합니다.
+노트북은 Google Drive의 `MyDrive/oreum` 아래에 다음 구조가 있다고 가정합니다.
+
+```text
+MyDrive/oreum/
+├── requirements.txt
+├── modeling/        # 저장소의 oreum/modeling
+├── prepro/          # 저장소의 oreum/prepro
+├── data/            # 릴리스 data.zip
+└── outputs/main/    # 릴리스 outputs.zip (처음부터 학습한다면 없어도 됨)
+```
+
+**방법 A — 릴리스의 `oreum.zip` 사용 (가장 간단).** Colab에서 아래 셀을 실행하면 압축 파일을 받아 Drive에 바로 풉니다. 압축 안의 최상위 폴더가 `oreum/`이라 위 구조가 그대로 만들어집니다.
+
+```python
+from google.colab import drive
+drive.mount('/content/drive')
+
+!wget -q https://github.com/Jongsuuuu/Oreum_/releases/download/v1.0/oreum.zip -O /content/oreum.zip
+!unzip -q /content/oreum.zip -d /content/drive/MyDrive/
+```
+
+**방법 B — 저장소 + `data.zip` · `outputs.zip`.** 저장소를 clone하거나 내려받은 뒤, `oreum/` 폴더 안에서 `data.zip`과 `outputs.zip`을 풀어 `oreum/data/`, `oreum/outputs/`가 생기게 합니다. 그다음 `oreum/` 폴더를 Drive의 `MyDrive/oreum`으로 올립니다.
+
+다른 위치를 쓰려면 노트북 실행 전에 환경 변수 `OREUM_ROOT`를 지정합니다.
 
 ```python
 import os
@@ -556,20 +605,22 @@ os.environ['OREUM_RUN_NAME'] = 'main'                       # 결과 폴더 outp
 
 ### 2. 데이터 준비
 
-- `data/` 아래 CSV가 이미 포함되어 있으므로 바로 통합 노트북을 실행할 수 있습니다.
-- `prepro/model_a_pre.ipynb`, `prepro/model_b_pre.ipynb`는 저장소에 없는 원천 CSV를 읽으므로 그대로는 재실행할 수 없습니다. 또한 `model_b_data.csv`의 `최대전력_금년`, `공급예비력`, `공급예비율` 열은 포함된 B 전처리 노트북이 만들지 않습니다. 원천 데이터부터 B 데이터를 완전히 재현하는 것은 현재 저장소만으로는 불가능합니다.
+- 학습에 쓰는 CSV는 릴리스의 `data.zip`(또는 `oreum.zip`)에 모두 들어 있으므로, 1단계대로 배치하면 바로 통합 노트북을 실행할 수 있습니다.
+- `prepro/model_a_pre.ipynb`, `prepro/model_b_pre.ipynb`는 저장소와 릴리스 어디에도 없는 원천 CSV를 읽으므로 그대로는 재실행할 수 없습니다. 또한 `model_b_data.csv`의 `최대전력_금년`, `공급예비력`, `공급예비율` 열은 포함된 B 전처리 노트북이 만들지 않습니다. 원천 데이터부터 B 데이터를 완전히 재현하는 것은 현재 공개된 파일만으로는 불가능합니다.
 - `prepro/model_c_gen.ipynb`는 외부 데이터 없이 실행됩니다. 다시 실행하면 `data/model_c/`가 덮어써지며, 같은 실행 이름에서 데이터 MD5가 바뀌면 통합 노트북이 중단됩니다.
 
 ### 3. 통합 노트북 실행
 
-Colab에서 런타임을 GPU로 바꾸고 `modeling/integrated_modeling.ipynb`를 위에서부터 실행합니다. 첫 셀이 `pytorch-forecasting`, `lightning`, `optuna`, `shap`과 한글 폰트를 설치합니다.
+Colab에서 런타임을 GPU로 바꾸고 Drive의 `oreum/modeling/integrated_modeling.ipynb`를 위에서부터 실행합니다. 첫 셀이 `pytorch-forecasting`, `lightning`, `optuna`, `shap`과 한글 폰트를 설치합니다.
 
-- **기존 결과 활용**: `outputs/main/state.json`과 체크포인트가 있으면 완료된 학습 단계를 건너뛰고 저장된 예측을 읽습니다. 저장소의 결과를 그대로 두고 실행하면 재학습 없이 평가·모니터링·시나리오 단계를 다시 계산할 수 있습니다. Model C는 `models/c_models.pkl`과 `optuna_c.db`가 있어야 건너뜁니다. 체크포인트나 모델 파일을 저장소에 올리지 않았다면 해당 학습 단계가 처음부터 다시 실행됩니다.
+- **기존 결과 활용**: 릴리스의 `outputs.zip`을 풀어 `outputs/main/`을 둔 상태로 실행하면, `state.json`과 체크포인트를 읽어 완료된 학습 단계를 건너뜁니다. 재학습 없이 평가·모니터링·시나리오 단계를 다시 계산할 수 있습니다. `outputs/main/`이 없으면 모든 학습 단계가 처음부터 실행됩니다.
 - **새로 학습**: `OREUM_RUN_NAME`을 새 이름으로 바꾸면 `outputs/<새 이름>/`에 처음부터 학습합니다. 기록된 학습 시간의 합은 T4 기준 약 4.3시간(A 약 3시간, B 약 1시간, C 약 13분)입니다.
 - **빠른 점검**: `OREUM_FAST_DEV=1`이면 epoch·모델 크기·탐색 횟수를 줄여 전체 흐름만 확인합니다. 이 모드의 수치는 의미가 없습니다.
 - **설정 변경**: 노트북의 `CFG` 클래스에서 바꿉니다. 같은 실행 이름에서 결과에 영향을 주는 설정이 바뀌면 오류로 중단되며, 구간 감시 설정(`MON_*`)은 학습된 모델에 영향이 없어 바꿔도 이어서 실행할 수 있습니다.
 
 ### 4. 결과 위치
+
+실행하면 아래 위치에 결과가 저장됩니다. 기록된 실행 결과는 릴리스의 `outputs.zip`에서 같은 경로로 확인할 수 있습니다.
 
 | 산출물 | 위치 |
 |---|---|
@@ -619,4 +670,4 @@ daily_recommendation('2026-03-31', fleet)   # outputs/main/scenarios/daily_20260
 
 ---
 
-<sub>세부 지표 전체는 [`outputs/main/REPORT.md`](outputs/main/REPORT.md)에서 확인할 수 있습니다. 라이선스는 아직 지정되지 않았습니다.</sub>
+<sub>세부 지표 전체는 [릴리스](https://github.com/Jongsuuuu/Oreum_/releases/tag/v1.0)의 `outputs.zip` 안 `outputs/main/REPORT.md`에서 확인할 수 있습니다. 라이선스는 아직 지정되지 않았습니다.</sub>
